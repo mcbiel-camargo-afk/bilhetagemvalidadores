@@ -1,0 +1,2100 @@
+!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Trocas - Validadores</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #ff6b00;
+            --primary-dark: #e65c00;
+            --primary-light: #ff8c33;
+            --dark-color: #121212;
+            --dark-light: #1e1e1e;
+            --dark-lighter: #2d2d2d;
+            --text-color: #f5f5f5;
+            --text-muted: #aaaaaa;
+            --success-color: #4caf50;
+            --warning-color: #ff9800;
+            --danger-color: #f44336;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--dark-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            grid-template-rows: 70px 1fr;
+            grid-template-areas: 
+                "sidebar header"
+                "sidebar main";
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            grid-area: header;
+            background-color: var(--dark-light);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            z-index: 1;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .page-title h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .page-title p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            grid-area: sidebar;
+            background-color: var(--dark-light);
+            padding: 20px 0;
+            border-right: 1px solid #333;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            padding: 0 20px 20px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .logo i {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-right: 10px;
+        }
+        
+        .logo h1 {
+            font-size: 1.5rem;
+        }
+        
+        .nav-links {
+            list-style: none;
+            margin-top: 20px;
+        }
+        
+        .nav-links li {
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .nav-links li.active, .nav-links li:hover {
+            background-color: var(--dark-lighter);
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .nav-links li i {
+            margin-right: 10px;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+        
+        .nav-links li.active i, .nav-links li:hover i {
+            color: var(--primary-color);
+        }
+        
+        /* Main Content */
+        .main-content {
+            grid-area: main;
+            padding: 30px;
+            overflow-y: auto;
+        }
+        
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
+        }
+        
+        .btn:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+        }
+        
+        .btn-danger:hover {
+            background-color: #d32f2f;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+        }
+        
+        .btn-success:hover {
+            background-color: #388e3c;
+        }
+
+        .btn-excel {
+            background-color: #217346;
+        }
+        
+        .btn-excel:hover {
+            background-color: #1a5c38;
+        }
+        
+        /* Cards */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background-color: var(--dark-light);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .card-title {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            background-color: var(--primary-color);
+        }
+        
+        .card-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .card-change {
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        /* Charts Container */
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background-color: var(--dark-light);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+        
+        /* Table */
+        .table-container {
+            background-color: var(--dark-light);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+        
+        th {
+            background-color: var(--dark-lighter);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background-color: var(--dark-lighter);
+        }
+        
+        .status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .status.sim {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: var(--success-color);
+        }
+        
+        .status.nao {
+            background-color: rgba(244, 67, 54, 0.2);
+            color: var(--danger-color);
+        }
+        
+        .status.andamento {
+            background-color: rgba(255, 152, 0, 0.2);
+            color: var(--warning-color);
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: var(--dark-light);
+            width: 90%;
+            max-width: 600px;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .modal-title {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            background-color: var(--dark-lighter);
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn-secondary {
+            background-color: var(--dark-lighter);
+            color: var(--text-color);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #3a3a3a;
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .dashboard {
+                grid-template-columns: 80px 1fr;
+            }
+            
+            .logo h1, .nav-links li span {
+                display: none;
+            }
+            
+            .nav-links li {
+                justify-content: center;
+                padding: 15px 0;
+            }
+            
+            .nav-links li i {
+                margin-right: 0;
+                font-size: 1.5rem;
+            }
+
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .content-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-card {
+                padding: 15px;
+            }
+
+            .chart-wrapper {
+                height: 250px;
+            }
+        }
+
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background-color: var(--success-color);
+            color: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.error {
+            background-color: var(--danger-color);
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-controls select {
+            background-color: var(--dark-lighter);
+            color: var(--text-color);
+            border: 1px solid #444;
+            border-radius: 5px;
+            padding: 8px 12px;
+        }
+
+        .report-actions {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .download-info {
+            background-color: var(--dark-lighter);
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .download-info p {
+            margin: 5px 0;
+            color: var(--text-muted);
+        }
+
+        .format-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .format-option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .format-option input {
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <header class="header">
+            <div class="page-title">
+                <h1>Controle de Trocas - Validadores</h1>
+                <p>Gerenciamento de equipamentos e assistência técnica</p>
+            </div>
+            <div class="user-info">
+                <div class="user-avatar">
+                    AD
+                </div>
+            </div>
+        </header>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-exchange-alt"></i>
+                <h1>Validadores</h1>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-tab="dashboard">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </li>
+                <li data-tab="equipments">
+                    <i class="fas fa-list"></i>
+                    <span>Lista de Equipamentos</span>
+                </li>
+                <li data-tab="add-equipment">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Cadastrar Equipamento</span>
+                </li>
+                <li data-tab="reports">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Relatórios</span>
+                </li>
+            </ul>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Tab -->
+            <div class="content-tab" id="dashboard-tab">
+                <div class="content-header">
+                    <h2 class="section-title">Visão Geral</h2>
+                </div>
+                
+                <!-- Cards -->
+                <div class="cards">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Total de Equipamentos</div>
+                            <div class="card-icon">
+                                <i class="fas fa-microchip"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="total-equipments">0</div>
+                        <div class="card-change">
+                            <i class="fas fa-microchip"></i> Equipamentos cadastrados
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Em Assistência</div>
+                            <div class="card-icon">
+                                <i class="fas fa-tools"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="assistance-equipments">0</div>
+                        <div class="card-change">
+                            <i class="fas fa-tools"></i> Equipamentos em reparo
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Concluídos</div>
+                            <div class="card-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="completed-equipments">0</div>
+                        <div class="card-change">
+                            <i class="fas fa-check-circle"></i> Reparos finalizados
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Aguardando</div>
+                            <div class="card-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="waiting-equipments">0</div>
+                        <div class="card-change">
+                            <i class="fas fa-clock"></i> Aguardando análise
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Trocas por Mês</h3>
+                            <select id="monthFilter">
+                                <option value="all">Todos os meses</option>
+                                <option value="0">Janeiro</option>
+                                <option value="1">Fevereiro</option>
+                                <option value="2">Março</option>
+                                <option value="3">Abril</option>
+                                <option value="4">Maio</option>
+                                <option value="5">Junho</option>
+                                <option value="6">Julho</option>
+                                <option value="7">Agosto</option>
+                                <option value="8">Setembro</option>
+                                <option value="9">Outubro</option>
+                                <option value="10">Novembro</option>
+                                <option value="11">Dezembro</option>
+                            </select>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Trocas nos Últimos 7 Dias</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="dailyChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Defeitos Mais Comuns</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="defectsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Status das Trocas</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Table -->
+                <div class="table-container">
+                    <h3 style="margin-bottom: 15px; color: var(--primary-color);">Equipamentos Recentes</h3>
+                    <table id="equipments-table">
+                        <thead>
+                            <tr>
+                                <th>Prefixo</th>
+                                <th>Número de Série</th>
+                                <th>Nº Patrimônio</th>
+                                <th>Modelo</th>
+                                <th>Defeito Alegado</th>
+                                <th>Assistência Técnica</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="equipments-tbody">
+                            <!-- Os equipamentos serão carregados aqui via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Equipments List Tab -->
+            <div class="content-tab" id="equipments-tab" style="display: none;">
+                <div class="content-header">
+                    <h2 class="section-title">Todos os Equipamentos</h2>
+                </div>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Prefixo</th>
+                                <th>Número de Série</th>
+                                <th>Nº Patrimônio</th>
+                                <th>Modelo</th>
+                                <th>Defeito Alegado</th>
+                                <th>Assistência Técnica</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-equipments-tbody">
+                            <!-- Todos os equipamentos serão carregados aqui via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Add Equipment Tab -->
+            <div class="content-tab" id="add-equipment-tab" style="display: none;">
+                <div class="content-header">
+                    <h2 class="section-title">Cadastrar Novo Equipamento</h2>
+                </div>
+                
+                <div class="table-container">
+                    <form id="equipmentFormTab">
+                        <div class="form-group">
+                            <label for="prefixo-tab">Prefixo</label>
+                            <input type="text" id="prefixo-tab" class="form-control" placeholder="Ex: VAL-001" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="numeroSerie-tab">Número de Série</label>
+                            <input type="text" id="numeroSerie-tab" class="form-control" placeholder="Ex: SN2023001" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="numeroPatrimonio-tab">Número de Patrimônio</label>
+                            <input type="text" id="numeroPatrimonio-tab" class="form-control" placeholder="Ex: PAT-78901" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="modeloTecnologia-tab">Modelo de Tecnologia</label>
+                            <select id="modeloTecnologia-tab" class="form-control" required>
+                                <option value="">Selecione um modelo</option>
+                                <option value="Modelo V3680">Modelo V3680</option>
+                                <option value="Modelo V3058">Modelo V3058</option>
+                                <option value="Modelo V3066">Modelo V3066</option>
+                                <option value="Leitorbiofacil BF700">Leitorbiofacil BF700</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="defeitoAlegado-tab">Defeito Alegado</label>
+                            <textarea id="defeitoAlegado-tab" class="form-control" rows="3" placeholder="Descreva o defeito alegado" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="assistenciaTecnica-tab">Assistência Técnica</label>
+                            <select id="assistenciaTecnica-tab" class="form-control" required>
+                                <option value="">Selecione o status</option>
+                                <option value="sim">Sim</option>
+                                <option value="nao">Não</option>
+                                <option value="andamento">Em Andamento</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" id="cancelFormTab">Cancelar</button>
+                            <button type="submit" class="btn">Cadastrar Equipamento</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Reports Tab -->
+            <div class="content-tab" id="reports-tab" style="display: none;">
+                <div class="content-header">
+                    <h2 class="section-title">Relatórios</h2>
+                </div>
+
+                <!-- Ações de Download -->
+                <div class="report-actions">
+                    <button class="btn btn-excel" id="downloadExcelReportBtn">
+                        <i class="fas fa-file-excel"></i> Baixar Relatório Excel
+                    </button>
+                    <button class="btn btn-success" id="downloadFilteredExcelBtn">
+                        <i class="fas fa-filter"></i> Baixar Relatório Filtrado (Excel)
+                    </button>
+                    <button class="btn" id="downloadCSVReportBtn">
+                        <i class="fas fa-file-csv"></i> Baixar CSV
+                    </button>
+                </div>
+
+                <!-- Opções de Formatação -->
+                <div class="download-info">
+                    <h4 style="color: var(--primary-color); margin-bottom: 10px;">Opções de Formatação</h4>
+                    <div class="format-options">
+                        <div class="format-option">
+                            <input type="checkbox" id="formatHeaders" checked>
+                            <label for="formatHeaders">Cabeçalhos com formatação</label>
+                        </div>
+                        <div class="format-option">
+                            <input type="checkbox" id="autoFilter" checked>
+                            <label for="autoFilter">Filtros automáticos</label>
+                        </div>
+                        <div class="format-option">
+                            <input type="checkbox" id="freezePanels" checked>
+                            <label for="freezePanels">Congelar painéis</label>
+                        </div>
+                        <div class="format-option">
+                            <input type="checkbox" id="includeCharts" checked>
+                            <label for="includeCharts">Incluir gráficos</label>
+                        </div>
+                    </div>
+                    <p><strong>Formato Excel:</strong> Planilha formatada e pronta para uso</p>
+                    <p><strong>Total de registros:</strong> <span id="report-total-count">0</span> equipamentos</p>
+                </div>
+                
+                <!-- Filtros do Relatório -->
+                <div class="table-container">
+                    <h3 style="margin-bottom: 15px; color: var(--primary-color);">Filtros do Relatório</h3>
+                    <div class="filter-controls">
+                        <select id="reportModelFilter">
+                            <option value="all">Todos os modelos</option>
+                            <option value="Modelo V3680">Modelo V3680</option>
+                            <option value="Modelo V3058">Modelo V3058</option>
+                            <option value="Modelo V3066">Modelo V3066</option>
+                            <option value="Leitorbiofacil BF700">Leitorbiofacil BF700</option>
+                        </select>
+                        
+                        <select id="reportStatusFilter">
+                            <option value="all">Todos os status</option>
+                            <option value="sim">Concluído</option>
+                            <option value="nao">Não Iniciado</option>
+                            <option value="andamento">Em Andamento</option>
+                        </select>
+                        
+                        <select id="reportDateFilter">
+                            <option value="all">Todo o período</option>
+                            <option value="7">Últimos 7 dias</option>
+                            <option value="30">Últimos 30 dias</option>
+                            <option value="90">Últimos 3 meses</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Cards de Estatísticas -->
+                <div class="cards">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Relatório por Modelo</div>
+                            <div class="card-icon">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="report-models">0</div>
+                        <div class="card-change">
+                            <i class="fas fa-chart-pie"></i> Modelos cadastrados
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Status de Assistência</div>
+                            <div class="card-icon">
+                                <i class="fas fa-chart-bar"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="report-status">0</div>
+                        <div class="card-change">
+                            <i class="fas fa-chart-bar"></i> Distribuição por status
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Equipamentos no Relatório</div>
+                            <div class="card-icon">
+                                <i class="fas fa-file-excel"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="report-equipments-count">0</div>
+                        <div class="card-change">
+                            <i class="fas fa-file-excel"></i> Itens para exportar
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Tabela de Visualização do Relatório -->
+                <div class="table-container">
+                    <h3 style="margin-bottom: 15px; color: var(--primary-color);">Pré-visualização do Relatório</h3>
+                    <div style="margin-bottom: 15px; font-size: 0.9rem; color: var(--text-muted);">
+                        Mostrando <span id="preview-count">0</span> de <span id="total-count">0</span> equipamentos
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Prefixo</th>
+                                <th>Número de Série</th>
+                                <th>Nº Patrimônio</th>
+                                <th>Modelo</th>
+                                <th>Defeito Alegado</th>
+                                <th>Assistência Técnica</th>
+                                <th>Data de Cadastro</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-preview-tbody">
+                            <!-- Pré-visualização do relatório será carregada aqui -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal para cadastrar/editar equipamento -->
+    <div class="modal" id="equipmentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Cadastrar Novo Equipamento</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="equipmentForm">
+                <input type="hidden" id="equipmentId">
+                <div class="form-group">
+                    <label for="prefixo">Prefixo</label>
+                    <input type="text" id="prefixo" class="form-control" placeholder="Ex: VAL-001" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="numeroSerie">Número de Série</label>
+                    <input type="text" id="numeroSerie" class="form-control" placeholder="Ex: SN2023001" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="numeroPatrimonio">Número de Patrimônio</label>
+                    <input type="text" id="numeroPatrimonio" class="form-control" placeholder="Ex: PAT-78901" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="modeloTecnologia">Modelo de Tecnologia</label>
+                    <select id="modeloTecnologia" class="form-control" required>
+                        <option value="">Selecione um modelo</option>
+                        <option value="Modelo V3680">Modelo V3680</option>
+                        <option value="Modelo V3058">Modelo V3058</option>
+                        <option value="Modelo V3066">Modelo V3066</option>
+                        <option value="Leitorbiofacil BF700">Leitorbiofacil BF700</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="defeitoAlegado">Defeito Alegado</label>
+                    <textarea id="defeitoAlegado" class="form-control" rows="3" placeholder="Descreva o defeito alegado" required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="assistenciaTecnica">Assistência Técnica</label>
+                    <select id="assistenciaTecnica" class="form-control" required>
+                        <option value="">Selecione o status</option>
+                        <option value="sim">Sim</option>
+                        <option value="nao">Não</option>
+                        <option value="andamento">Em Andamento</option>
+                    </select>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary close-modal">Cancelar</button>
+                    <button type="submit" class="btn" id="submitBtn">Cadastrar Equipamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Equipment Management Class
+        class EquipmentManager {
+            constructor() {
+                this.equipments = this.loadEquipments();
+                this.currentEditId = null;
+                this.charts = {};
+            }
+
+            loadEquipments() {
+                const stored = localStorage.getItem('validadores-equipments');
+                if (stored) {
+                    return JSON.parse(stored);
+                }
+                // Dados iniciais com datas variadas para demonstração dos gráficos
+                const initialData = [
+                    {
+                        id: 1,
+                        prefixo: 'VAL-001',
+                        numeroSerie: 'SN2023001',
+                        numeroPatrimonio: 'PAT-78901',
+                        modeloTecnologia: 'Modelo V3680',
+                        defeitoAlegado: 'Leitor não reconhece cartões',
+                        assistenciaTecnica: 'andamento',
+                        dataCadastro: new Date(2024, 0, 15).toISOString()
+                    },
+                    {
+                        id: 2,
+                        prefixo: 'VAL-002',
+                        numeroSerie: 'SN2023002',
+                        numeroPatrimonio: 'PAT-78902',
+                        modeloTecnologia: 'Modelo V3058',
+                        defeitoAlegado: 'Tela com falhas de exibição',
+                        assistenciaTecnica: 'sim',
+                        dataCadastro: new Date(2024, 0, 20).toISOString()
+                    },
+                    {
+                        id: 3,
+                        prefixo: 'VAL-003',
+                        numeroSerie: 'SN2023003',
+                        numeroPatrimonio: 'PAT-78903',
+                        modeloTecnologia: 'Modelo V3066',
+                        defeitoAlegado: 'Falha na comunicação com sistema',
+                        assistenciaTecnica: 'nao',
+                        dataCadastro: new Date(2024, 1, 5).toISOString()
+                    }
+                ];
+                return initialData;
+            }
+
+            saveEquipments() {
+                localStorage.setItem('validadores-equipments', JSON.stringify(this.equipments));
+            }
+
+            addEquipment(equipment) {
+                equipment.id = Date.now();
+                equipment.dataCadastro = new Date().toISOString();
+                this.equipments.push(equipment);
+                this.saveEquipments();
+                this.showToast('Equipamento cadastrado com sucesso!');
+                return equipment.id;
+            }
+
+            updateEquipment(id, equipment) {
+                const index = this.equipments.findIndex(eq => eq.id === id);
+                if (index !== -1) {
+                    this.equipments[index] = { 
+                        ...this.equipments[index], 
+                        ...equipment,
+                        id: id
+                    };
+                    this.saveEquipments();
+                    this.showToast('Equipamento atualizado com sucesso!');
+                    return true;
+                }
+                return false;
+            }
+
+            deleteEquipment(id) {
+                const index = this.equipments.findIndex(eq => eq.id === id);
+                if (index !== -1) {
+                    this.equipments.splice(index, 1);
+                    this.saveEquipments();
+                    this.showToast('Equipamento excluído com sucesso!');
+                    return true;
+                }
+                this.showToast('Erro: Equipamento não encontrado!', true);
+                return false;
+            }
+
+            getEquipment(id) {
+                return this.equipments.find(eq => eq.id === id);
+            }
+
+            getAllEquipments() {
+                return this.equipments;
+            }
+
+            getFilteredEquipments(filters = {}) {
+                let filtered = [...this.equipments];
+
+                if (filters.modelo && filters.modelo !== 'all') {
+                    filtered = filtered.filter(eq => eq.modeloTecnologia === filters.modelo);
+                }
+
+                if (filters.status && filters.status !== 'all') {
+                    filtered = filtered.filter(eq => eq.assistenciaTecnica === filters.status);
+                }
+
+                if (filters.dateFilter && filters.dateFilter !== 'all') {
+                    const days = parseInt(filters.dateFilter);
+                    const cutoffDate = new Date();
+                    cutoffDate.setDate(cutoffDate.getDate() - days);
+                    
+                    filtered = filtered.filter(eq => {
+                        const eqDate = new Date(eq.dataCadastro);
+                        return eqDate >= cutoffDate;
+                    });
+                }
+
+                return filtered;
+            }
+
+            getStats() {
+                const total = this.equipments.length;
+                const assistance = this.equipments.filter(eq => eq.assistenciaTecnica === 'andamento').length;
+                const completed = this.equipments.filter(eq => eq.assistenciaTecnica === 'sim').length;
+                const waiting = this.equipments.filter(eq => eq.assistenciaTecnica === 'nao').length;
+                
+                return { total, assistance, completed, waiting };
+            }
+
+            generateExcelReport(equipments = null, options = {}) {
+                const data = equipments || this.equipments;
+                
+                // Criar workbook
+                const wb = XLSX.utils.book_new();
+                
+                // Dados principais
+                const mainData = [
+                    // Cabeçalho
+                    ['Relatório de Equipamentos - Controle de Trocas de Validadores'],
+                    ['Gerado em:', new Date().toLocaleDateString('pt-BR')],
+                    ['Total de equipamentos:', data.length],
+                    [], // Linha em branco
+                    // Cabeçalhos da tabela
+                    ['Prefixo', 'Número de Série', 'Nº Patrimônio', 'Modelo', 'Defeito Alegado', 'Status', 'Data de Cadastro']
+                ];
+
+                // Adicionar dados
+                data.forEach(equipment => {
+                    const statusText = {
+                        'sim': 'Concluído',
+                        'nao': 'Não Iniciado',
+                        'andamento': 'Em Andamento'
+                    }[equipment.assistenciaTecnica] || 'Não Iniciado';
+                    
+                    const dataFormatada = new Date(equipment.dataCadastro).toLocaleDateString('pt-BR');
+                    
+                    mainData.push([
+                        equipment.prefixo,
+                        equipment.numeroSerie,
+                        equipment.numeroPatrimonio,
+                        equipment.modeloTecnologia,
+                        equipment.defeitoAlegado,
+                        statusText,
+                        dataFormatada
+                    ]);
+                });
+
+                // Adicionar estatísticas
+                mainData.push([]);
+                mainData.push(['ESTATÍSTICAS DO RELATÓRIO']);
+                mainData.push(['Total de equipamentos:', data.length]);
+                mainData.push(['Em andamento:', data.filter(eq => eq.assistenciaTecnica === 'andamento').length]);
+                mainData.push(['Concluídos:', data.filter(eq => eq.assistenciaTecnica === 'sim').length]);
+                mainData.push(['Não iniciados:', data.filter(eq => eq.assistenciaTecnica === 'nao').length]);
+
+                // Criar worksheet
+                const ws = XLSX.utils.aoa_to_sheet(mainData);
+
+                // Aplicar formatação
+                if (options.formatHeaders !== false) {
+                    // Formatar cabeçalho do relatório
+                    if (!ws['A1']) ws['A1'] = {};
+                    if (!ws['A2']) ws['A2'] = {};
+                    if (!ws['A3']) ws['A3'] = {};
+                    
+                    ws['A1'].s = {
+                        font: { bold: true, sz: 16, color: { rgb: "FF6B00" } },
+                        alignment: { horizontal: "center" }
+                    };
+                    
+                    ws['A2'].s = {
+                        font: { bold: true },
+                        alignment: { horizontal: "left" }
+                    };
+                    
+                    ws['A3'].s = {
+                        font: { bold: true },
+                        alignment: { horizontal: "left" }
+                    };
+
+                    // Formatar cabeçalhos da tabela (linha 5)
+                    for (let col = 0; col < 7; col++) {
+                        const cellRef = XLSX.utils.encode_cell({r: 4, c: col});
+                        if (!ws[cellRef]) ws[cellRef] = {};
+                        ws[cellRef].s = {
+                            font: { bold: true, color: { rgb: "FFFFFF" } },
+                            fill: { fgColor: { rgb: "FF6B00" } },
+                            alignment: { horizontal: "center" },
+                            border: {
+                                top: { style: "thin", color: { rgb: "000000" } },
+                                left: { style: "thin", color: { rgb: "000000" } },
+                                bottom: { style: "thin", color: { rgb: "000000" } },
+                                right: { style: "thin", color: { rgb: "000000" } }
+                            }
+                        };
+                    }
+
+                    // Formatar estatísticas
+                    const statsRow = 5 + data.length + 2;
+                    const statsCellRef = XLSX.utils.encode_cell({r: statsRow, c: 0});
+                    if (!ws[statsCellRef]) ws[statsCellRef] = {};
+                    ws[statsCellRef].s = {
+                        font: { bold: true, sz: 14, color: { rgb: "FF6B00" } },
+                        alignment: { horizontal: "left" }
+                    };
+                }
+
+                // Ajustar largura das colunas
+                const colWidths = [
+                    { wch: 12 }, // Prefixo
+                    { wch: 15 }, // Número de Série
+                    { wch: 15 }, // Nº Patrimônio
+                    { wch: 18 }, // Modelo
+                    { wch: 35 }, // Defeito Alegado
+                    { wch: 15 }, // Status
+                    { wch: 15 }  // Data
+                ];
+                ws['!cols'] = colWidths;
+
+                // Adicionar auto-filtro
+                if (options.autoFilter !== false) {
+                    ws['!autofilter'] = { ref: `A5:G${5 + data.length}` };
+                }
+
+                // Congelar painéis (cabeçalho)
+                if (options.freezePanels !== false) {
+                    ws['!freeze'] = { x: 0, y: 5 };
+                }
+
+                // Adicionar worksheet ao workbook
+                XLSX.utils.book_append_sheet(wb, ws, "Equipamentos");
+
+                // Worksheet de resumo com gráficos (se habilitado)
+                if (options.includeCharts !== false && data.length > 0) {
+                    this.createSummaryWorksheet(wb, data);
+                }
+
+                return wb;
+            }
+
+            createSummaryWorksheet(wb, data) {
+                const summaryData = [
+                    ['RELATÓRIO DE RESUMO - EQUIPAMENTOS'],
+                    ['Gerado em:', new Date().toLocaleDateString('pt-BR')],
+                    [],
+                    ['ESTATÍSTICAS GERAIS'],
+                    ['Total de Equipamentos:', data.length],
+                    ['Em Andamento:', data.filter(eq => eq.assistenciaTecnica === 'andamento').length],
+                    ['Concluídos:', data.filter(eq => eq.assistenciaTecnica === 'sim').length],
+                    ['Não Iniciados:', data.filter(eq => eq.assistenciaTecnica === 'nao').length],
+                    [],
+                    ['DISTRIBUIÇÃO POR MODELO']
+                ];
+
+                // Estatísticas por modelo
+                const modelStats = {};
+                data.forEach(eq => {
+                    modelStats[eq.modeloTecnologia] = (modelStats[eq.modeloTecnologia] || 0) + 1;
+                });
+
+                summaryData.push(['Modelo', 'Quantidade']);
+                Object.entries(modelStats).forEach(([model, count]) => {
+                    summaryData.push([model, count]);
+                });
+
+                summaryData.push([]);
+                summaryData.push(['DISTRIBUIÇÃO POR STATUS']);
+                
+                const statusStats = {
+                    'Em Andamento': data.filter(eq => eq.assistenciaTecnica === 'andamento').length,
+                    'Concluído': data.filter(eq => eq.assistenciaTecnica === 'sim').length,
+                    'Não Iniciado': data.filter(eq => eq.assistenciaTecnica === 'nao').length
+                };
+
+                summaryData.push(['Status', 'Quantidade']);
+                Object.entries(statusStats).forEach(([status, count]) => {
+                    summaryData.push([status, count]);
+                });
+
+                const ws = XLSX.utils.aoa_to_sheet(summaryData);
+                
+                // Formatar
+                if (!ws['A1']) ws['A1'] = {};
+                ws['A1'].s = {
+                    font: { bold: true, sz: 16, color: { rgb: "FF6B00" } },
+                    alignment: { horizontal: "center" }
+                };
+
+                // Ajustar larguras
+                ws['!cols'] = [{ wch: 25 }, { wch: 12 }];
+
+                XLSX.utils.book_append_sheet(wb, ws, "Resumo");
+            }
+
+            downloadExcelReport(equipments = null, options = {}, filename = 'relatorio_validadores.xlsx') {
+                try {
+                    const wb = this.generateExcelReport(equipments, options);
+                    XLSX.writeFile(wb, filename);
+                    this.showToast('Relatório Excel baixado com sucesso!');
+                } catch (error) {
+                    console.error('Erro ao gerar Excel:', error);
+                    this.showToast('Erro ao gerar relatório Excel!', true);
+                }
+            }
+
+            generateCSVReport(equipments = null) {
+                const data = equipments || this.equipments;
+                
+                const headers = [
+                    'Prefixo',
+                    'Número de Série', 
+                    'Número de Patrimônio',
+                    'Modelo de Tecnologia',
+                    'Defeito Alegado',
+                    'Status da Assistência',
+                    'Data de Cadastro'
+                ];
+                
+                const rows = data.map(equipment => {
+                    const statusText = {
+                        'sim': 'Concluído',
+                        'nao': 'Não Iniciado',
+                        'andamento': 'Em Andamento'
+                    }[equipment.assistenciaTecnica] || 'Não Iniciado';
+                    
+                    const dataFormatada = new Date(equipment.dataCadastro).toLocaleDateString('pt-BR');
+                    
+                    return [
+                        equipment.prefixo,
+                        equipment.numeroSerie,
+                        equipment.numeroPatrimonio,
+                        equipment.modeloTecnologia,
+                        `"${equipment.defeitoAlegado}"`,
+                        statusText,
+                        dataFormatada
+                    ];
+                });
+                
+                const csvContent = [headers, ...rows]
+                    .map(row => row.join(','))
+                    .join('\n');
+                
+                return csvContent;
+            }
+
+            downloadCSVReport(equipments = null, filename = 'relatorio_validadores.csv') {
+                const csvContent = this.generateCSVReport(equipments);
+                
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                
+                if (link.download !== undefined) {
+                    const url = URL.createObjectURL(blob);
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', filename);
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    
+                    this.showToast('Relatório CSV baixado com sucesso!');
+                }
+            }
+
+            getMonthlyData(monthFilter = 'all') {
+                const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+                const monthlyCounts = new Array(12).fill(0);
+                
+                this.equipments.forEach(equipment => {
+                    const date = new Date(equipment.dataCadastro);
+                    const month = date.getMonth();
+                    monthlyCounts[month]++;
+                });
+
+                if (monthFilter !== 'all') {
+                    const filteredMonth = parseInt(monthFilter);
+                    return {
+                        labels: [months[filteredMonth]],
+                        data: [monthlyCounts[filteredMonth]]
+                    };
+                }
+
+                return {
+                    labels: months,
+                    data: monthlyCounts
+                };
+            }
+
+            getDailyData() {
+                const days = [];
+                const counts = [];
+                
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date();
+                    date.setDate(date.getDate() - i);
+                    const dayStr = `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}`;
+                    days.push(dayStr);
+                    
+                    const count = this.equipments.filter(eq => {
+                        const eqDate = new Date(eq.dataCadastro);
+                        return eqDate.toDateString() === date.toDateString();
+                    }).length;
+                    
+                    counts.push(count);
+                }
+                
+                return { labels: days, data: counts };
+            }
+
+            getDefectsData() {
+                const defects = {};
+                
+                this.equipments.forEach(equipment => {
+                    const defect = equipment.defeitoAlegado;
+                    defects[defect] = (defects[defect] || 0) + 1;
+                });
+                
+                const sortedDefects = Object.entries(defects)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5);
+                
+                return {
+                    labels: sortedDefects.map(item => {
+                        return item[0].length > 20 ? item[0].substring(0, 20) + '...' : item[0];
+                    }),
+                    data: sortedDefects.map(item => item[1])
+                };
+            }
+
+            getStatusData() {
+                const statusCounts = {
+                    'Em Andamento': this.equipments.filter(eq => eq.assistenciaTecnica === 'andamento').length,
+                    'Concluído': this.equipments.filter(eq => eq.assistenciaTecnica === 'sim').length,
+                    'Não Iniciado': this.equipments.filter(eq => eq.assistenciaTecnica === 'nao').length
+                };
+                
+                return {
+                    labels: Object.keys(statusCounts),
+                    data: Object.values(statusCounts)
+                };
+            }
+
+            showToast(message, isError = false) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.className = 'toast' + (isError ? ' error' : '');
+                toast.classList.add('show');
+                
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            initCharts() {
+                this.createMonthlyChart();
+                this.createDailyChart();
+                this.createDefectsChart();
+                this.createStatusChart();
+            }
+
+            createMonthlyChart() {
+                const ctx = document.getElementById('monthlyChart').getContext('2d');
+                const monthlyData = this.getMonthlyData();
+                
+                if (this.charts.monthly) {
+                    this.charts.monthly.destroy();
+                }
+                
+                this.charts.monthly = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: monthlyData.labels,
+                        datasets: [{
+                            label: 'Trocas por Mês',
+                            data: monthlyData.data,
+                            backgroundColor: '#ff6b00',
+                            borderColor: '#e65c00',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: '#aaaaaa'
+                                },
+                                grid: {
+                                    color: '#333'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#aaaaaa'
+                                },
+                                grid: {
+                                    color: '#333'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createDailyChart() {
+                const ctx = document.getElementById('dailyChart').getContext('2d');
+                const dailyData = this.getDailyData();
+                
+                if (this.charts.daily) {
+                    this.charts.daily.destroy();
+                }
+                
+                this.charts.daily = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: dailyData.labels,
+                        datasets: [{
+                            label: 'Trocas por Dia',
+                            data: dailyData.data,
+                            backgroundColor: 'rgba(255, 107, 0, 0.1)',
+                            borderColor: '#ff6b00',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: '#aaaaaa'
+                                },
+                                grid: {
+                                    color: '#333'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#aaaaaa'
+                                },
+                                grid: {
+                                    color: '#333'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createDefectsChart() {
+                const ctx = document.getElementById('defectsChart').getContext('2d');
+                const defectsData = this.getDefectsData();
+                
+                if (this.charts.defects) {
+                    this.charts.defects.destroy();
+                }
+                
+                this.charts.defects = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: defectsData.labels,
+                        datasets: [{
+                            data: defectsData.data,
+                            backgroundColor: [
+                                '#ff6b00',
+                                '#ff8c33',
+                                '#ffa366',
+                                '#ffba99',
+                                '#ffd1cc'
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: '#aaaaaa',
+                                    boxWidth: 12,
+                                    font: {
+                                        size: 11
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createStatusChart() {
+                const ctx = document.getElementById('statusChart').getContext('2d');
+                const statusData = this.getStatusData();
+                
+                if (this.charts.status) {
+                    this.charts.status.destroy();
+                }
+                
+                this.charts.status = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: statusData.labels,
+                        datasets: [{
+                            data: statusData.data,
+                            backgroundColor: [
+                                '#ff9800',
+                                '#4caf50',
+                                '#f44336'
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: '#aaaaaa'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateCharts() {
+                this.createMonthlyChart();
+                this.createDailyChart();
+                this.createDefectsChart();
+                this.createStatusChart();
+            }
+        }
+
+        // UI Controller Class
+        class UIController {
+            constructor(equipmentManager) {
+                this.equipmentManager = equipmentManager;
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.showTab('dashboard');
+                this.renderEquipments();
+                this.updateStats();
+                this.equipmentManager.initCharts();
+            }
+
+            bindEvents() {
+                document.querySelectorAll('.close-modal').forEach(btn => {
+                    btn.addEventListener('click', () => this.closeModal());
+                });
+
+                document.getElementById('equipmentForm').addEventListener('submit', (e) => this.handleFormSubmit(e));
+                document.getElementById('equipmentFormTab').addEventListener('submit', (e) => this.handleFormSubmitTab(e));
+                document.getElementById('cancelFormTab').addEventListener('click', () => this.showTab('equipments'));
+
+                document.querySelectorAll('.nav-links li').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const tab = item.getAttribute('data-tab');
+                        this.showTab(tab);
+                    });
+                });
+
+                document.getElementById('monthFilter').addEventListener('change', (e) => {
+                    this.filterMonthlyChart(e.target.value);
+                });
+
+                // Report events
+                document.getElementById('downloadExcelReportBtn').addEventListener('click', () => {
+                    this.downloadExcelReport();
+                });
+
+                document.getElementById('downloadFilteredExcelBtn').addEventListener('click', () => {
+                    this.downloadFilteredExcelReport();
+                });
+
+                document.getElementById('downloadCSVReportBtn').addEventListener('click', () => {
+                    this.downloadCSVReport();
+                });
+
+                // Report filter events
+                document.getElementById('reportModelFilter').addEventListener('change', () => {
+                    this.updateReportPreview();
+                });
+
+                document.getElementById('reportStatusFilter').addEventListener('change', () => {
+                    this.updateReportPreview();
+                });
+
+                document.getElementById('reportDateFilter').addEventListener('change', () => {
+                    this.updateReportPreview();
+                });
+
+                window.addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('equipmentModal')) {
+                        this.closeModal();
+                    }
+                });
+
+                this.delegateActionEvents();
+            }
+
+            delegateActionEvents() {
+                document.addEventListener('click', (e) => {
+                    if (e.target.closest('.edit-btn')) {
+                        const button = e.target.closest('.edit-btn');
+                        const id = parseInt(button.getAttribute('data-id'));
+                        this.openModal(id);
+                    }
+                    
+                    if (e.target.closest('.delete-btn')) {
+                        const button = e.target.closest('.delete-btn');
+                        const id = parseInt(button.getAttribute('data-id'));
+                        this.handleDeleteEquipment(id);
+                    }
+                });
+            }
+
+            showTab(tabName) {
+                document.querySelectorAll('.nav-links li').forEach(item => {
+                    item.classList.remove('active');
+                });
+                document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+                document.querySelectorAll('.content-tab').forEach(tab => {
+                    tab.style.display = 'none';
+                });
+                document.getElementById(`${tabName}-tab`).style.display = 'block';
+
+                if (tabName === 'dashboard' || tabName === 'equipments') {
+                    this.renderEquipments();
+                    this.updateStats();
+                    if (tabName === 'dashboard') {
+                        this.equipmentManager.updateCharts();
+                    }
+                } else if (tabName === 'reports') {
+                    this.generateReports();
+                    this.updateReportPreview();
+                } else if (tabName === 'add-equipment') {
+                    document.getElementById('equipmentFormTab').reset();
+                }
+            }
+
+            openModal(equipmentId = null) {
+                const modal = document.getElementById('equipmentModal');
+                const title = document.getElementById('modalTitle');
+                const submitBtn = document.getElementById('submitBtn');
+
+                if (equipmentId) {
+                    title.textContent = 'Editar Equipamento';
+                    submitBtn.textContent = 'Atualizar Equipamento';
+                    this.equipmentManager.currentEditId = equipmentId;
+                    
+                    const equipment = this.equipmentManager.getEquipment(equipmentId);
+                    if (equipment) {
+                        document.getElementById('equipmentId').value = equipment.id;
+                        document.getElementById('prefixo').value = equipment.prefixo;
+                        document.getElementById('numeroSerie').value = equipment.numeroSerie;
+                        document.getElementById('numeroPatrimonio').value = equipment.numeroPatrimonio;
+                        document.getElementById('modeloTecnologia').value = equipment.modeloTecnologia;
+                        document.getElementById('defeitoAlegado').value = equipment.defeitoAlegado;
+                        document.getElementById('assistenciaTecnica').value = equipment.assistenciaTecnica;
+                    }
+                } else {
+                    title.textContent = 'Cadastrar Novo Equipamento';
+                    submitBtn.textContent = 'Cadastrar Equipamento';
+                    this.equipmentManager.currentEditId = null;
+                    document.getElementById('equipmentForm').reset();
+                }
+
+                modal.style.display = 'flex';
+            }
+
+            closeModal() {
+                document.getElementById('equipmentModal').style.display = 'none';
+                document.getElementById('equipmentForm').reset();
+            }
+
+            handleFormSubmit(e) {
+                e.preventDefault();
+                
+                const equipment = {
+                    prefixo: document.getElementById('prefixo').value,
+                    numeroSerie: document.getElementById('numeroSerie').value,
+                    numeroPatrimonio: document.getElementById('numeroPatrimonio').value,
+                    modeloTecnologia: document.getElementById('modeloTecnologia').value,
+                    defeitoAlegado: document.getElementById('defeitoAlegado').value,
+                    assistenciaTecnica: document.getElementById('assistenciaTecnica').value
+                };
+
+                if (this.equipmentManager.currentEditId) {
+                    this.equipmentManager.updateEquipment(this.equipmentManager.currentEditId, equipment);
+                } else {
+                    this.equipmentManager.addEquipment(equipment);
+                }
+
+                this.closeModal();
+                this.renderEquipments();
+                this.updateStats();
+                this.equipmentManager.updateCharts();
+            }
+
+            handleFormSubmitTab(e) {
+                e.preventDefault();
+                
+                const equipment = {
+                    prefixo: document.getElementById('prefixo-tab').value,
+                    numeroSerie: document.getElementById('numeroSerie-tab').value,
+                    numeroPatrimonio: document.getElementById('numeroPatrimonio-tab').value,
+                    modeloTecnologia: document.getElementById('modeloTecnologia-tab').value,
+                    defeitoAlegado: document.getElementById('defeitoAlegado-tab').value,
+                    assistenciaTecnica: document.getElementById('assistenciaTecnica-tab').value
+                };
+
+                this.equipmentManager.addEquipment(equipment);
+                document.getElementById('equipmentFormTab').reset();
+                this.showTab('equipments');
+                this.renderEquipments();
+                this.updateStats();
+                this.equipmentManager.updateCharts();
+            }
+
+            handleDeleteEquipment(id) {
+                if (confirm('Tem certeza que deseja excluir este equipamento?')) {
+                    const success = this.equipmentManager.deleteEquipment(id);
+                    if (success) {
+                        this.renderEquipments();
+                        this.updateStats();
+                        this.equipmentManager.updateCharts();
+                    }
+                }
+            }
+
+            renderEquipments() {
+                const equipments = this.equipmentManager.getAllEquipments();
+                const tbody = document.getElementById('equipments-tbody');
+                const allTbody = document.getElementById('all-equipments-tbody');
+
+                tbody.innerHTML = '';
+                allTbody.innerHTML = '';
+
+                const recentEquipments = [...equipments].sort((a, b) => 
+                    new Date(b.dataCadastro) - new Date(a.dataCadastro)
+                ).slice(0, 5);
+
+                recentEquipments.forEach(equipment => {
+                    const row = this.createEquipmentRow(equipment);
+                    tbody.appendChild(row);
+                });
+
+                equipments.forEach(equipment => {
+                    const row = this.createEquipmentRow(equipment);
+                    allTbody.appendChild(row);
+                });
+            }
+
+            createEquipmentRow(equipment) {
+                const row = document.createElement('tr');
+                
+                const statusClass = {
+                    'sim': 'status sim',
+                    'nao': 'status nao',
+                    'andamento': 'status andamento'
+                }[equipment.assistenciaTecnica] || 'status nao';
+
+                const statusText = {
+                    'sim': 'Sim',
+                    'nao': 'Não',
+                    'andamento': 'Em Andamento'
+                }[equipment.assistenciaTecnica] || 'Não';
+
+                row.innerHTML = `
+                    <td>${equipment.prefixo}</td>
+                    <td>${equipment.numeroSerie}</td>
+                    <td>${equipment.numeroPatrimonio}</td>
+                    <td>${equipment.modeloTecnologia}</td>
+                    <td>${equipment.defeitoAlegado}</td>
+                    <td><span class="${statusClass}">${statusText}</span></td>
+                    <td class="actions">
+                        <button class="btn btn-sm edit-btn" data-id="${equipment.id}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger delete-btn" data-id="${equipment.id}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+
+                return row;
+            }
+
+            updateStats() {
+                const stats = this.equipmentManager.getStats();
+                
+                document.getElementById('total-equipments').textContent = stats.total;
+                document.getElementById('assistance-equipments').textContent = stats.assistance;
+                document.getElementById('completed-equipments').textContent = stats.completed;
+                document.getElementById('waiting-equipments').textContent = stats.waiting;
+            }
+
+            filterMonthlyChart(month) {
+                const monthlyData = this.equipmentManager.getMonthlyData(month);
+                
+                this.equipmentManager.charts.monthly.data.labels = monthlyData.labels;
+                this.equipmentManager.charts.monthly.data.datasets[0].data = monthlyData.data;
+                this.equipmentManager.charts.monthly.update();
+            }
+
+            generateReports() {
+                const equipments = this.equipmentManager.getAllEquipments();
+                const models = [...new Set(equipments.map(eq => eq.modeloTecnologia))];
+                
+                document.getElementById('report-models').textContent = models.length;
+                document.getElementById('report-status').textContent = '3';
+                document.getElementById('report-total-count').textContent = equipments.length;
+            }
+
+            updateReportPreview() {
+                const filters = {
+                    modelo: document.getElementById('reportModelFilter').value,
+                    status: document.getElementById('reportStatusFilter').value,
+                    dateFilter: document.getElementById('reportDateFilter').value
+                };
+
+                const filteredEquipments = this.equipmentManager.getFilteredEquipments(filters);
+                const tbody = document.getElementById('report-preview-tbody');
+
+                tbody.innerHTML = '';
+
+                const previewEquipments = filteredEquipments.slice(0, 10);
+
+                previewEquipments.forEach(equipment => {
+                    const row = document.createElement('tr');
+                    
+                    const statusText = {
+                        'sim': 'Concluído',
+                        'nao': 'Não Iniciado',
+                        'andamento': 'Em Andamento'
+                    }[equipment.assistenciaTecnica] || 'Não Iniciado';
+
+                    const dataFormatada = new Date(equipment.dataCadastro).toLocaleDateString('pt-BR');
+
+                    row.innerHTML = `
+                        <td>${equipment.prefixo}</td>
+                        <td>${equipment.numeroSerie}</td>
+                        <td>${equipment.numeroPatrimonio}</td>
+                        <td>${equipment.modeloTecnologia}</td>
+                        <td>${equipment.defeitoAlegado}</td>
+                        <td>${statusText}</td>
+                        <td>${dataFormatada}</td>
+                    `;
+
+                    tbody.appendChild(row);
+                });
+
+                document.getElementById('preview-count').textContent = previewEquipments.length;
+                document.getElementById('total-count').textContent = filteredEquipments.length;
+                document.getElementById('report-equipments-count').textContent = filteredEquipments.length;
+            }
+
+            getFormatOptions() {
+                return {
+                    formatHeaders: document.getElementById('formatHeaders').checked,
+                    autoFilter: document.getElementById('autoFilter').checked,
+                    freezePanels: document.getElementById('freezePanels').checked,
+                    includeCharts: document.getElementById('includeCharts').checked
+                };
+            }
+
+            downloadExcelReport() {
+                const options = this.getFormatOptions();
+                this.equipmentManager.downloadExcelReport(null, options);
+            }
+
+            downloadFilteredExcelReport() {
+                const filters = {
+                    modelo: document.getElementById('reportModelFilter').value,
+                    status: document.getElementById('reportStatusFilter').value,
+                    dateFilter: document.getElementById('reportDateFilter').value
+                };
+
+                const filteredEquipments = this.equipmentManager.getFilteredEquipments(filters);
+                
+                if (filteredEquipments.length === 0) {
+                    this.equipmentManager.showToast('Nenhum equipamento encontrado com os filtros selecionados!', true);
+                    return;
+                }
+
+                const options = this.getFormatOptions();
+                
+                let filename = 'relatorio_validadores';
+                if (filters.modelo !== 'all') {
+                    filename += `_${filters.modelo.replace(/\s+/g, '_')}`;
+                }
+                if (filters.status !== 'all') {
+                    const statusMap = {
+                        'sim': 'concluido',
+                        'nao': 'nao_iniciado', 
+                        'andamento': 'em_andamento'
+                    };
+                    filename += `_${statusMap[filters.status]}`;
+                }
+                if (filters.dateFilter !== 'all') {
+                    filename += `_ultimos_${filters.dateFilter}_dias`;
+                }
+                filename += '.xlsx';
+
+                this.equipmentManager.downloadExcelReport(filteredEquipments, options, filename);
+            }
+
+            downloadCSVReport() {
+                this.equipmentManager.downloadCSVReport();
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            const equipmentManager = new EquipmentManager();
+            const uiController = new UIController(equipmentManager);
+        });
+    </script>
+</body>
+</html>
